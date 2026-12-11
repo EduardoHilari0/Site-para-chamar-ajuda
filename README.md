@@ -12,6 +12,21 @@ Site simples, com botões grandes e alto contraste, para idosos ou pessoas que p
 - **Meus dados**: nome, idade, endereço, referência, necessidade, saúde e hospital. Usado pela polícia e pela ambulância.
 - **Contatos**: o telefone de quem envia e a lista de quem recebe a mensagem.
 
+## Funciona em quais aparelhos
+
+| Aparelho | Navegador | Observação |
+|---|---|---|
+| Android 8+ | Chrome, Samsung Internet, Firefox, Edge | Tudo funciona; dá para instalar pelo botão "Colocar na tela inicial". |
+| iPhone/iPad (iOS 13+) | Safari, Chrome | Tudo funciona; instale em Compartilhar → Adicionar à Tela de Início. Em iOS abaixo de 15.4 as janelas viram tela cheia. |
+| Windows, Mac, Linux | Chrome, Edge, Firefox, Safari | WhatsApp abre o WhatsApp Web/Desktop. O botão de ligar só disca se o computador tiver app de telefone; por isso aparece o número em destaque. |
+
+Quando algo não existe no aparelho, o site usa um plano B:
+- **Câmera**: se não der para abrir a câmera ao vivo, usa a câmera do sistema ou a galeria.
+- **Enviar foto**: se o aparelho não tiver "Compartilhar", a foto é salva e o WhatsApp abre com o texto para anexar.
+- **SMS**: o link muda entre iPhone e Android, que escrevem diferente.
+- **Voz**: se não houver voz em português ou leitura em voz alta, o site avisa para ler o texto.
+- **Salvar dados**: se o navegador bloquear (modo anônimo), o site avisa.
+
 ## Privacidade
 
 Tudo fica guardado **só no aparelho** (localStorage do navegador). Nada é enviado para servidor nenhum. A mensagem só sai quando a pessoa toca em enviar no WhatsApp/SMS.

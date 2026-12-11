@@ -1,6 +1,6 @@
 // Guarda os arquivos do site para abrir mesmo sem internet (as ligações funcionam offline).
-const CACHE = "socorro-facil-v1";
-const ARQUIVOS = ["./", "index.html", "style.css", "app.js", "manifest.json", "icon.svg"];
+const CACHE = "socorro-facil-v2";
+const ARQUIVOS = ["./", "index.html", "style.css", "app.js", "manifest.json", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS))));
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))

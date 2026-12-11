@@ -11,7 +11,17 @@ function ler(chave, padrao) {
   try { return JSON.parse(localStorage.getItem(chave)) ?? padrao; }
   catch { return padrao; }
 }
-function gravar(chave, valor) { localStorage.setItem(chave, JSON.stringify(valor)); }
+function gravar(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+  catch { alertaSuave("Não deu para salvar neste navegador (modo anônimo?). Use o navegador normal."); return false; }
+}
+
+/* ---------- Sistema do aparelho ---------- */
+const UA = navigator.userAgent || "";
+// iPadOS 13+ se apresenta como Mac, mas tem tela de toque.
+const EH_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const EH_ANDROID = /Android/i.test(UA);
+const EH_CELULAR = EH_IOS || EH_ANDROID || /Mobi/i.test(UA);
 
 /* ---------- Telefones ---------- */
 // wa.me exige só dígitos com código do país. Se a pessoa digitar só DDD + número, põe 55 (Brasil).
@@ -83,20 +93,48 @@ function roteiroLigacao(servico) {
 }
 
 /* ---------- Voz (lê o roteiro em voz alta) ---------- */
+// Chrome e Android carregam as vozes depois; o iPhone já tem. Guardamos a melhor voz em português.
+let vozPt = null;
+function escolherVoz() {
+  if (!("speechSynthesis" in window)) return;
+  const vozes = speechSynthesis.getVoices();
+  vozPt = vozes.find(v => /pt[-_]BR/i.test(v.lang)) || vozes.find(v => /^pt/i.test(v.lang)) || null;
+}
+if ("speechSynthesis" in window) {
+  escolherVoz();
+  speechSynthesis.addEventListener?.("voiceschanged", escolherVoz);
+}
 function falar(texto) {
-  if (!("speechSynthesis" in window)) { alertaSuave("Este aparelho não consegue ler em voz alta."); return; }
+  const aviso = $("#lig-aviso-voz");
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance !== "function") {
+    aviso.textContent = "Este navegador não lê em voz alta. Leia o texto acima.";
+    return;
+  }
   speechSynthesis.cancel();
   const fala = new SpeechSynthesisUtterance(texto.replace(/\(.*?\)/g, ""));
   fala.lang = "pt-BR";
   fala.rate = 0.9;
-  const voz = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
-  if (voz) fala.voice = voz;
-  speechSynthesis.speak(fala);
+  if (!vozPt) escolherVoz();
+  if (vozPt) fala.voice = vozPt;
+  aviso.textContent = vozPt ? "" : "Sem voz em português instalada: pode sair com sotaque de outra língua.";
+  // Chrome às vezes trava a fila se cancel e speak vêm juntos.
+  setTimeout(() => speechSynthesis.speak(fala), 50);
 }
 function alertaSuave(txt) { $("#saudacao").textContent = txt; }
 
 /* ---------- Janelas ---------- */
-$$("[data-fechar]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+// <dialog> só existe no Safari 15.4+. Em aparelhos mais antigos, simula com o atributo "open".
+const TEM_DIALOG = typeof HTMLDialogElement === "function" && "showModal" in HTMLDialogElement.prototype;
+if (!TEM_DIALOG) document.documentElement.classList.add("sem-dialog");
+function abrirJanela(dlg) {
+  if (TEM_DIALOG) { if (!dlg.open) dlg.showModal(); }
+  else { dlg.setAttribute("open", ""); window.scrollTo(0, 0); }
+}
+function fecharJanela(dlg) {
+  if (TEM_DIALOG) dlg.close();
+  else { dlg.removeAttribute("open"); dlg.dispatchEvent(new Event("close")); }
+}
+$$("[data-fechar]").forEach(b => b.addEventListener("click", () => fecharJanela(b.closest("dialog"))));
 $$("dialog").forEach(d => d.addEventListener("close", () => { if ("speechSynthesis" in window) speechSynthesis.cancel(); }));
 
 /* ---------- Ligações: 190, 192, 193 ---------- */
@@ -106,6 +144,9 @@ function abrirLigacao({ numero, servico, mapa = false }) {
   const ligar = $("#lig-ligar");
   ligar.hidden = !numero;
   if (numero) { ligar.href = `tel:${numeroLigacao(numero)}`; ligar.textContent = `📞 Ligar agora para ${numero}`; }
+  $("#lig-aviso-pc").hidden = EH_CELULAR || !numero;
+  $("#lig-aviso-pc").textContent = `No computador o botão pode não discar. Ligue de um telefone para ${numero}.`;
+  $("#lig-aviso-voz").textContent = "";
   const linkMapaHosp = $("#lig-mapa");
   linkMapaHosp.hidden = !mapa;
   if (mapa) {
@@ -113,7 +154,7 @@ function abrirLigacao({ numero, servico, mapa = false }) {
       ? `https://www.google.com/maps/search/hospital/@${posicao.lat},${posicao.lng},14z`
       : "https://www.google.com/maps/search/hospital+perto+de+mim";
   }
-  $("#dlg-ligacao").showModal();
+  abrirJanela($("#dlg-ligacao"));
 }
 $$("[data-ligar]").forEach(b => b.addEventListener("click", () => abrirLigacao({ numero: b.dataset.ligar, servico: b.dataset.servico })));
 $("#lig-falar").addEventListener("click", () => falar($("#lig-roteiro").textContent));
@@ -146,15 +187,20 @@ async function abrirWhatsApp() {
   outro.target = "_blank"; outro.rel = "noopener";
   outro.textContent = contatos.length ? "Escolher outra pessoa no WhatsApp" : "💬 Escolher a pessoa no WhatsApp";
   lista.append(outro);
-  if (contatos.length) {
+  if (contatos.length && EH_CELULAR) {
     const sms = document.createElement("a");
     sms.className = "botao-medio cinza";
-    sms.href = `sms:${contatos.map(c => numeroLigacao(c.telefone)).join(",")}?body=${enc}`;
+    const nums = contatos.map(c => numeroLigacao(c.telefone));
+    // iPhone e Android escrevem o link de SMS de jeitos diferentes.
+    sms.href = EH_IOS
+      ? (nums.length > 1 ? `sms:/open?addresses=${nums.join(",")}&body=${enc}` : `sms:${nums[0]}&body=${enc}`)
+      : `sms:${nums.join(EH_ANDROID ? "," : ";")}?body=${enc}`;
     sms.textContent = "✉️ Mandar por SMS (sem internet)";
     lista.append(sms);
   }
   $("#wpp-previa").textContent = texto;
-  $("#dlg-whatsapp").showModal();
+  $("#wpp-aviso").textContent = "";
+  abrirJanela($("#dlg-whatsapp"));
 }
 $("#btn-whatsapp").addEventListener("click", abrirWhatsApp);
 
@@ -163,8 +209,8 @@ let fluxo = null, fotoBlob = null;
 async function abrirCamera() {
   const dlg = $("#dlg-camera");
   resetCamera();
-  dlg.showModal();
-  if (!navigator.mediaDevices?.getUserMedia) { $("#cam-status").textContent = "Este navegador não permite usar a câmera."; return; }
+  abrirJanela(dlg);
+  if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) { usarSeletorFoto(); return; }
   try {
     fluxo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     const v = $("#cam-video");
@@ -172,12 +218,40 @@ async function abrirCamera() {
     await v.play();
     $("#cam-status").textContent = "Aponte a câmera e toque em “Tirar foto”.";
   } catch {
-    $("#cam-status").textContent = "Não foi possível abrir a câmera. Verifique se o site tem permissão.";
+    $("#cam-status").textContent = "Não foi possível abrir a câmera aqui. Toque em “Abrir câmera do aparelho”.";
+    $("#cam-video").hidden = true;
+    $("#cam-tirar").hidden = true;
   }
   if (!posicao) buscarLocalizacao(6000);
 }
+// Plano B que funciona em todo celular: o campo de arquivo com "capture" abre a câmera do sistema.
+function usarSeletorFoto() {
+  $("#cam-video").hidden = true;
+  $("#cam-tirar").hidden = true;
+  $("#cam-status").textContent = "Toque em “Abrir câmera do aparelho” para tirar a foto.";
+}
+function fotoEscolhida(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  pararCamera();
+  mostrarFoto(f);
+  e.target.value = "";
+}
+$("#cam-arquivo").addEventListener("change", fotoEscolhida);
+$("#cam-galeria").addEventListener("change", fotoEscolhida);
+function mostrarFoto(blob) {
+  fotoBlob = blob;
+  $("#cam-foto").src = URL.createObjectURL(blob);
+  $("#cam-foto").hidden = false;
+  $("#cam-video").hidden = true;
+  $("#cam-tirar").hidden = true;
+  $("#cam-enviar").hidden = false;
+  $("#cam-repetir").hidden = false;
+  $("#cam-status").textContent = "";
+}
 function pararCamera() { fluxo?.getTracks().forEach(t => t.stop()); fluxo = null; }
 function resetCamera() {
+  pararCamera();
   fotoBlob = null;
   $("#cam-video").hidden = false;
   $("#cam-foto").hidden = true;
@@ -188,7 +262,7 @@ function resetCamera() {
 }
 $("#btn-camera").addEventListener("click", abrirCamera);
 $("#dlg-camera").addEventListener("close", pararCamera);
-$("#cam-repetir").addEventListener("click", () => { resetCamera(); if (!fluxo) abrirCamera(); });
+$("#cam-repetir").addEventListener("click", () => abrirCamera());
 
 $("#cam-tirar").addEventListener("click", () => {
   const v = $("#cam-video");
@@ -196,32 +270,28 @@ $("#cam-tirar").addEventListener("click", () => {
   const c = $("#cam-canvas");
   c.width = v.videoWidth; c.height = v.videoHeight;
   c.getContext("2d").drawImage(v, 0, 0);
-  c.toBlob(b => {
-    fotoBlob = b;
-    $("#cam-foto").src = URL.createObjectURL(b);
-    $("#cam-foto").hidden = false;
-    v.hidden = true;
-    $("#cam-tirar").hidden = true;
-    $("#cam-enviar").hidden = false;
-    $("#cam-repetir").hidden = false;
-  }, "image/jpeg", 0.85);
+  c.toBlob(b => { if (b) { mostrarFoto(b); pararCamera(); } }, "image/jpeg", 0.85);
 });
 
 $("#cam-enviar").addEventListener("click", async () => {
   if (!fotoBlob) return;
-  const arquivo = new File([fotoBlob], "pedido-de-ajuda.jpg", { type: "image/jpeg" });
+  const tipo = fotoBlob.type || "image/jpeg";
+  const nome = "pedido-de-ajuda." + (tipo.split("/")[1] || "jpg").replace("jpeg", "jpg");
+  let arquivo = fotoBlob;
+  try { arquivo = new File([fotoBlob], nome, { type: tipo }); } catch { /* navegadores antigos */ }
   const texto = mensagemWhatsApp();
   // No celular, o "Compartilhar" do sistema deixa escolher o WhatsApp e já leva foto + texto.
-  if (navigator.canShare?.({ files: [arquivo] })) {
+  if (arquivo instanceof File && navigator.share && navigator.canShare?.({ files: [arquivo] })) {
     try { await navigator.share({ files: [arquivo], text: texto, title: "Pedido de ajuda" }); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   // Computador ou navegador antigo: baixa a foto e abre o WhatsApp com o texto para anexar.
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(fotoBlob); a.download = arquivo.name; a.click();
-  $("#cam-status").textContent = "A foto foi salva. Anexe a foto na conversa do WhatsApp que vai abrir.";
-  $("#dlg-camera").close();
-  abrirWhatsApp();
+  a.href = URL.createObjectURL(fotoBlob); a.download = nome;
+  document.body.append(a); a.click(); a.remove();
+  fecharJanela($("#dlg-camera"));
+  await abrirWhatsApp();
+  $("#wpp-aviso").textContent = "📷 A foto foi salva no aparelho. Depois de abrir a conversa, toque no clipe 📎 e anexe a foto.";
 });
 
 /* ---------- Formulários ---------- */
@@ -296,6 +366,19 @@ function atualizarTopo() {
   $("#saudacao").textContent = d.nome ? `Olá, ${d.nome.split(" ")[0]}! Toque em um botão para pedir ajuda.` : "Toque em um botão para pedir ajuda.";
   $("#hospital-sub").textContent = d.hospitalTel ? `ligar ${d.hospitalNome || d.hospitalTel}` : "ver o mais perto";
 }
+
+/* ---------- Instalar na tela inicial ---------- */
+const JA_INSTALADO = window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true;
+let pedidoInstalar = null;
+window.addEventListener("beforeinstallprompt", e => { // Android e computador com Chrome/Edge
+  e.preventDefault();
+  pedidoInstalar = e;
+  $("#btn-instalar").hidden = false;
+});
+$("#btn-instalar").addEventListener("click", async () => {
+  if (pedidoInstalar) { pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; $("#btn-instalar").hidden = true; }
+});
+if (EH_IOS && !JA_INSTALADO) $("#dica-ios").hidden = false; // iPhone não tem botão: só pelo menu Compartilhar
 
 /* ---------- Início ---------- */
 desenharContatos();
