@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b00020">
+  <meta name="description" content="Botões grandes para pedir ajuda: WhatsApp da família, Polícia 190, SAMU 192 e hospital.">
+  <title>Socorro Fácil</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Socorro Fácil</h1>
+    <p id="saudacao" class="saudacao">Toque em um botão para pedir ajuda.</p>
+  </header>
+
+  <main>
+    <!-- ABA 1: AJUDA RÁPIDA -->
+    <section id="aba-ajuda" class="aba ativa" aria-labelledby="tab-ajuda">
+      <div id="aviso-dados" class="aviso" hidden>
+        Seus dados ainda não foram preenchidos.
+        <button type="button" class="link" data-ir="aba-dados">Preencher agora</button>
+      </div>
+
+      <button type="button" class="botao-grande whatsapp" id="btn-whatsapp">
+        <span class="icone" aria-hidden="true">💬</span>
+        <span>Avisar família<br><small>pelo WhatsApp</small></span>
+      </button>
+
+      <button type="button" class="botao-grande policia" data-ligar="190" data-servico="Polícia">
+        <span class="icone" aria-hidden="true">🚓</span>
+        <span>Polícia<br><small>ligar 190</small></span>
+      </button>
+
+      <button type="button" class="botao-grande samu" data-ligar="192" data-servico="SAMU (ambulância)">
+        <span class="icone" aria-hidden="true">🚑</span>
+        <span>Ambulância<br><small>SAMU ligar 192</small></span>
+      </button>
+
+      <button type="button" class="botao-grande hospital" id="btn-hospital">
+        <span class="icone" aria-hidden="true">🏥</span>
+        <span>Hospital<br><small id="hospital-sub">ligar ou ver o mais perto</small></span>
+      </button>
+
+      <button type="button" class="botao-grande bombeiros" data-ligar="193" data-servico="Bombeiros">
+        <span class="icone" aria-hidden="true">🚒</span>
+        <span>Bombeiros<br><small>ligar 193</small></span>
+      </button>
+
+      <button type="button" class="botao-medio camera" id="btn-camera">
+        <span class="icone" aria-hidden="true">📷</span>
+        <span>Tirar foto e enviar</span>
+      </button>
+
+      <p id="status-local" class="status">📍 Localização: ainda não buscada.</p>
+    </section>
+
+    <!-- ABA 2: MEUS DADOS -->
+    <section id="aba-dados" class="aba" aria-labelledby="tab-dados" hidden>
+      <h2>Meus dados</h2>
+      <p class="dica">Estes dados vão na mensagem para a família, a polícia e a ambulância. Ficam guardados só neste aparelho.</p>
+      <form id="form-dados" autocomplete="on">
+        <label>Nome completo
+          <input name="nome" autocomplete="name" required>
+        </label>
+        <label>Idade
+          <input name="idade" type="number" inputmode="numeric" min="0" max="130">
+        </label>
+        <label>Endereço (rua, número, bairro, cidade)
+          <textarea name="endereco" rows="3" autocomplete="street-address"></textarea>
+        </label>
+        <label>Ponto de referência
+          <input name="referencia" placeholder="Ex.: casa azul ao lado da padaria">
+        </label>
+        <label>Por que uso o aplicativo / minha necessidade
+          <textarea name="necessidade" rows="3" placeholder="Ex.: moro sozinho, tenho dificuldade para andar"></textarea>
+        </label>
+        <label>Saúde: doenças, remédios, alergias
+          <textarea name="saude" rows="3" placeholder="Ex.: diabetes, pressão alta, alergia a dipirona"></textarea>
+        </label>
+        <label>Telefone do hospital de preferência (opcional)
+          <input name="hospitalTel" type="tel" inputmode="tel" placeholder="Ex.: 11 3333-4444">
+        </label>
+        <label>Nome do hospital (opcional)
+          <input name="hospitalNome">
+        </label>
+        <button type="submit" class="botao-salvar">Salvar meus dados</button>
+        <p class="salvo" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <!-- ABA 3: CONTATOS -->
+    <section id="aba-contatos" class="aba" aria-labelledby="tab-contatos" hidden>
+      <h2>Contatos</h2>
+
+      <h3>Quem envia (você)</h3>
+      <p class="dica">O WhatsApp sai do número que está neste celular. Seu telefone vai escrito na mensagem para retornarem a ligação.</p>
+      <form id="form-remetente">
+        <label>Meu telefone
+          <input name="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex.: 11 98888-7777">
+        </label>
+        <button type="submit" class="botao-salvar">Salvar meu telefone</button>
+        <p class="salvo" role="status" aria-live="polite"></p>
+      </form>
+
+      <h3>Quem recebe a mensagem</h3>
+      <ul id="lista-contatos" class="lista-contatos"></ul>
+      <form id="form-contato">
+        <label>Nome (ex.: Filha Maria)
+          <input name="nome" required>
+        </label>
+        <label>WhatsApp com DDD
+          <input name="telefone" type="tel" inputmode="tel" required placeholder="Ex.: 11 97777-6666">
+        </label>
+        <button type="submit" class="botao-salvar">Adicionar contato</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- NAVEGAÇÃO DAS ABAS -->
+  <nav class="abas" role="tablist" aria-label="Abas do aplicativo">
+    <button role="tab" id="tab-ajuda" aria-controls="aba-ajuda" aria-selected="true">🆘<span>Ajuda</span></button>
+    <button role="tab" id="tab-dados" aria-controls="aba-dados" aria-selected="false">👤<span>Meus dados</span></button>
+    <button role="tab" id="tab-contatos" aria-controls="aba-contatos" aria-selected="false">📒<span>Contatos</span></button>
+  </nav>
+
+  <!-- TELA DE LIGAÇÃO: roteiro para ler -->
+  <dialog id="dlg-ligacao" class="dialogo">
+    <h2 id="lig-titulo">Ligando…</h2>
+    <div class="acoes">
+      <a id="lig-ligar" class="botao-medio policia" href="#">📞 Ligar agora</a>
+    </div>
+    <p class="dica">Quando atenderem, leia isto ou toque em “Ler em voz alta” com o viva-voz ligado:</p>
+    <p id="lig-roteiro" class="roteiro"></p>
+    <div class="acoes">
+      <a id="lig-mapa" class="botao-medio hospital" href="#" target="_blank" rel="noopener" hidden>🗺️ Ver hospitais perto no mapa</a>
+      <button type="button" class="botao-medio" id="lig-falar">🔊 Ler em voz alta</button>
+      <button type="button" class="botao-medio cinza" data-fechar>Fechar</button>
+    </div>
+  </dialog>
+
+  <!-- ESCOLHER CONTATO DO WHATSAPP -->
+  <dialog id="dlg-whatsapp" class="dialogo">
+    <h2>Avisar quem?</h2>
+    <div id="wpp-lista" class="acoes"></div>
+    <p class="dica">Mensagem que será enviada:</p>
+    <p id="wpp-previa" class="roteiro pequeno"></p>
+    <button type="button" class="botao-medio cinza" data-fechar>Fechar</button>
+  </dialog>
+
+  <!-- CÂMERA -->
+  <dialog id="dlg-camera" class="dialogo">
+    <h2>Foto para enviar</h2>
+    <video id="cam-video" playsinline muted></video>
+    <canvas id="cam-canvas" hidden></canvas>
+    <img id="cam-foto" alt="Foto tirada" hidden>
+    <div class="acoes">
+      <button type="button" class="botao-medio camera" id="cam-tirar">📸 Tirar foto</button>
+      <button type="button" class="botao-medio whatsapp" id="cam-enviar" hidden>📤 Enviar foto com a mensagem</button>
+      <button type="button" class="botao-medio cinza" id="cam-repetir" hidden>Tirar outra</button>
+      <button type="button" class="botao-medio cinza" data-fechar>Fechar</button>
+    </div>
+    <p id="cam-status" class="dica" role="status"></p>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

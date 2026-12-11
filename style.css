@@ -1,0 +1,206 @@
+/* Socorro Fácil — visual pensado para idosos:
+   letras grandes, alto contraste, botões enormes e poucas opções por tela. */
+:root {
+  --fundo: #fffdf7;
+  --texto: #111;
+  --borda: #111;
+  --whatsapp: #0b6b3a;
+  --policia: #0b3d91;
+  --samu: #b00020;
+  --hospital: #6a1b9a;
+  --bombeiros: #c43e00;
+  --camera: #333;
+  --foco: #ffbf00;
+  font-size: 20px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  line-height: 1.4;
+  padding-bottom: 6.5rem; /* espaço para a barra de abas */
+}
+
+.topo {
+  background: var(--samu);
+  color: #fff;
+  padding: 0.8rem 1rem;
+  text-align: center;
+}
+.topo h1 { margin: 0; font-size: 1.8rem; }
+.saudacao { margin: 0.2rem 0 0; font-size: 1.05rem; }
+
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+
+h2 { font-size: 1.6rem; margin: 0.5rem 0; }
+h3 { font-size: 1.3rem; margin: 1.5rem 0 0.5rem; }
+.dica { font-size: 1rem; color: #333; }
+
+/* Botões principais */
+.botao-grande, .botao-medio, .botao-salvar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  border: 3px solid var(--borda);
+  border-radius: 1rem;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  background: var(--camera);
+}
+.botao-grande {
+  font-size: 1.6rem;
+  min-height: 6rem;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+  line-height: 1.15;
+}
+.botao-grande small { font-size: 1.05rem; font-weight: 600; opacity: 0.95; }
+.botao-grande .icone { font-size: 2.6rem; }
+.botao-medio {
+  font-size: 1.25rem;
+  min-height: 4rem;
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.8rem;
+  justify-content: center;
+  text-align: center;
+}
+.botao-medio .icone { font-size: 1.8rem; }
+.botao-salvar {
+  justify-content: center;
+  font-size: 1.25rem;
+  min-height: 3.6rem;
+  background: var(--whatsapp);
+  margin-top: 0.5rem;
+}
+
+.whatsapp  { background: var(--whatsapp); }
+.policia   { background: var(--policia); }
+.samu      { background: var(--samu); }
+.hospital  { background: var(--hospital); }
+.bombeiros { background: var(--bombeiros); }
+.camera    { background: var(--camera); }
+.cinza     { background: #fff; color: var(--texto); }
+
+button:active, a:active { transform: scale(0.98); }
+:focus-visible { outline: 5px solid var(--foco); outline-offset: 3px; }
+
+/* Formulários */
+label { display: block; font-weight: 700; margin-bottom: 1rem; font-size: 1.1rem; }
+input, textarea {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  font: inherit;
+  font-size: 1.2rem;
+  padding: 0.7rem;
+  border: 3px solid var(--borda);
+  border-radius: 0.6rem;
+  background: #fff;
+}
+.salvo { font-weight: 700; color: var(--whatsapp); min-height: 1.5rem; }
+
+.aviso {
+  background: #fff3cd;
+  border: 3px solid #8a6d00;
+  border-radius: 0.8rem;
+  padding: 0.8rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.link {
+  font: inherit;
+  background: none;
+  border: none;
+  color: var(--policia);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0.3rem 0;
+}
+.status { font-size: 1rem; color: #333; }
+
+/* Lista de contatos */
+.lista-contatos { list-style: none; padding: 0; margin: 0 0 1rem; }
+.lista-contatos li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  border: 3px solid var(--borda);
+  border-radius: 0.8rem;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.6rem;
+  font-size: 1.15rem;
+}
+.lista-contatos button {
+  font: inherit;
+  font-size: 1rem;
+  border: 2px solid var(--samu);
+  color: var(--samu);
+  background: #fff;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  cursor: pointer;
+}
+
+/* Barra de abas fixa embaixo, fácil de alcançar com o polegar */
+.abas {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  display: flex;
+  background: #fff;
+  border-top: 3px solid var(--borda);
+}
+.abas button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: inherit;
+  font-size: 1.8rem;
+  padding: 0.5rem 0.2rem;
+  min-height: 5.5rem;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+}
+.abas button span { font-size: 1rem; font-weight: 700; }
+.abas button[aria-selected="true"] { background: #222; color: #fff; }
+
+/* Janelas (ligação, WhatsApp, câmera) */
+.dialogo {
+  width: min(40rem, 96vw);
+  max-height: 92vh;
+  border: 4px solid var(--borda);
+  border-radius: 1rem;
+  padding: 1rem;
+  font-size: 1.1rem;
+}
+.dialogo::backdrop { background: rgba(0, 0, 0, 0.6); }
+.roteiro {
+  font-size: 1.45rem;
+  font-weight: 700;
+  background: #fffbe6;
+  border: 3px solid #8a6d00;
+  border-radius: 0.8rem;
+  padding: 0.8rem;
+  white-space: pre-line;
+}
+.roteiro.pequeno { font-size: 1.05rem; font-weight: 600; }
+.acoes { display: flex; flex-direction: column; }
+
+#cam-video, #cam-foto {
+  width: 100%;
+  border-radius: 0.8rem;
+  background: #000;
+  margin-bottom: 0.8rem;
+}

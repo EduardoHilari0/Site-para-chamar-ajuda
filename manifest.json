@@ -1,0 +1,12 @@
+{
+  "name": "Socorro Fácil",
+  "short_name": "Socorro",
+  "description": "Botões grandes para pedir ajuda: família no WhatsApp, Polícia 190, SAMU 192 e hospital.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffdf7",
+  "theme_color": "#b00020",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
